@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Component-layer classes for things reused across many sections —
+   keeps Liquid templates readable instead of a wall of utility classes. */
+@layer components {
+  .designer-profile__grid {
+    @apply grid grid-cols-1 md:grid-cols-[200px_1fr] gap-6 items-start;
+  }
+  .designer-profile__headshot {
+    @apply rounded-lg w-full object-cover;
+  }
+  .designer-profile__tag {
+    @apply inline-block text-xs uppercase tracking-wide bg-brand/10 text-brand px-2 py-1 rounded mr-2;
+  }
+  .store-locator__layout {
+    @apply grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4;
+  }
+}

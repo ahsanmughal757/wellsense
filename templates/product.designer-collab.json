@@ -1,0 +1,18 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "blocks": {
+        "title": { "type": "title" },
+        "price": { "type": "price" },
+        "buy-buttons": { "type": "buy_buttons" }
+      },
+      "block_order": ["title", "price", "buy-buttons"]
+    },
+    "designer": {
+      "type": "designer-profile",
+      "settings": {}
+    }
+  },
+  "order": ["main", "designer"]
+}

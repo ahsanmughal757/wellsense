@@ -1,0 +1,1 @@
+function n(e){const t=e.querySelector('script[id^="store-locator-data-"]');if(!(t!=null&&t.textContent))return;JSON.parse(t.textContent).forEach(o=>{console.debug(`[store-locator] ${o.name} @ ${o.lat}, ${o.lng}`)})}document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("[data-store-locator]").forEach(n)});

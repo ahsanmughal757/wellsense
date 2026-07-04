@@ -1,0 +1,78 @@
+{% comment %}
+  ADVANCED LIQUID PATTERNS — reducing nested-loop cost to protect TTFB.
+
+  Liquid has no true O(1) lookups by default: a naive nested loop
+  (for X in A -> for Y in B -> if Y.id == X.ref_id) is O(n*m) and on a
+  collection page with 50 products x 20 variants that's 1,000 iterations
+  PER RENDER, on every request unless cached. Below: the anti-pattern,
+  then two fixes.
+{% endcomment %}
+
+{%- comment -%} ---------- ANTI-PATTERN: O(n*m) nested loop ---------- {%- endcomment -%}
+{%- comment -%}
+{%- for product in collection.products -%}
+  {%- for tag in product.tags -%}
+    {%- for filter_tag in section.settings.filter_tags -%}
+      {%- if tag == filter_tag -%}
+        {# match found — this inner loop reruns for EVERY tag of EVERY product #}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endfor -%}
+{%- endfor -%}
+{%- endcomment -%}
+
+{%- comment -%} ---------- FIX 1: precompute a lookup set, flatten to O(n) ---------- {%- endcomment -%}
+{%- liquid
+  assign filter_tags_joined = section.settings.filter_tags | join: ','
+-%}
+{%- for product in collection.products -%}
+  {%- liquid
+    assign has_match = false
+    for tag in product.tags
+      if filter_tags_joined contains tag
+        assign has_match = true
+      endif
+    endfor
+  -%}
+  {%- if has_match -%}
+    {%- render 'product-card', product: product -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{%- comment -%}
+  ---------- FIX 2: use `where` / native filters instead of hand-rolled loops ----------
+  Liquid's built-in array filters run in Ruby, not the Liquid interpreter,
+  so they're meaningfully faster than an equivalent for-loop for large arrays.
+{%- endcomment -%}
+{%- liquid
+  assign in_stock_products = collection.products | where: 'available', true
+  assign sale_products = collection.products | where: 'compare_at_price'
+-%}
+
+{%- comment -%}
+  ---------- FIX 3: hoist invariant lookups out of the loop ----------
+  Any value that doesn't change per-iteration (a metaobject lookup, a
+  metafield on `shop`, a settings value) should be assigned ONCE before
+  the loop, never re-read inside it.
+{%- endcomment -%}
+{%- liquid
+  assign currency_symbol = cart.currency.symbol
+  assign low_stock_threshold = settings.low_stock_threshold
+-%}
+{%- for product in collection.products -%}
+  {%- comment -%} uses currency_symbol / low_stock_threshold — zero repeat lookups {%- endcomment -%}
+  {%- render 'product-card', product: product, currency: currency_symbol, threshold: low_stock_threshold -%}
+{%- endfor -%}
+
+{%- comment -%}
+  RULE OF THUMB:
+  1. Never nest a for-loop inside a for-loop over storefront objects if you
+     can convert one side to a `where`/`map`/string-contains check instead.
+  2. Anything you can compute once, compute once — outside the loop.
+  3. Prefer `render` (isolated scope, can be cached at the section/block
+     level by Shopify's CDN) over `include` (deprecated, shares scope,
+     harder to reason about and cache).
+  4. Paginate (`paginate` tag) instead of `limit:` + manual slicing when
+     you're dealing with more than ~50 items — paginate pushes the cost
+     to Shopify's backend, not your Liquid loop.
+{%- endcomment -%}

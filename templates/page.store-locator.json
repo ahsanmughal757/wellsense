@@ -1,0 +1,15 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-page",
+      "settings": {}
+    },
+    "locator": {
+      "type": "store-locator",
+      "settings": {
+        "heading": "Visit Us"
+      }
+    }
+  },
+  "order": ["main", "locator"]
+}

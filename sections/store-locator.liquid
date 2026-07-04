@@ -1,0 +1,68 @@
+{% comment %}
+  Store Locator — standalone metaobject list (not attached to any product/page).
+  shopify.metaobjects.<type>.values gives you every entry of that type,
+  storefront-readable because we set access.storefront: PUBLIC_READ.
+
+  This is the pattern for anything "list of structured things not tied to
+  a product": store locations, FAQs, team members, press mentions, etc.
+{% endcomment %}
+
+<section class="store-locator" id="store-locator-{{ section.id }}" data-store-locator>
+  <div class="store-locator__header">
+    <h2>{{ section.settings.heading | default: 'Find a Store' }}</h2>
+  </div>
+
+  <div class="store-locator__layout">
+    <ul class="store-locator__list" role="list">
+      {%- for location in shopify.metaobjects.store_location.values -%}
+        <li class="store-locator__item"
+            data-lat="{{ location.lat.value }}"
+            data-lng="{{ location.lng.value }}">
+          <h3>{{ location.store_name.value }}</h3>
+          <p class="store-locator__address">{{ location.address.value }}</p>
+          {%- if location.phone.value != blank -%}
+            <p><a href="tel:{{ location.phone.value }}">{{ location.phone.value }}</a></p>
+          {%- endif -%}
+          {%- if location.hours.value != blank -%}
+            <details class="store-locator__hours">
+              <summary>Hours</summary>
+              <div>{{ location.hours.value }}</div>
+            </details>
+          {%- endif -%}
+        </li>
+      {%- else -%}
+        <li class="store-locator__empty">No store locations added yet.</li>
+      {%- endfor -%}
+    </ul>
+
+    {%- comment -%}
+      Map container: coordinates are serialized once into a script tag
+      instead of re-querying the DOM per-marker in JS — cheap on the
+      Liquid side, cheap on the JS side.
+    {%- endcomment -%}
+    <div id="store-locator-map-{{ section.id }}" class="store-locator__map"></div>
+    {{ 'store-locator.js' | asset_url | script_tag: defer: true }}
+    <script type="application/json" id="store-locator-data-{{ section.id }}">
+      [
+        {%- for location in shopify.metaobjects.store_location.values -%}
+          {
+            "name": {{ location.store_name.value | json }},
+            "lat": {{ location.lat.value | default: 0 }},
+            "lng": {{ location.lng.value | default: 0 }}
+          }{%- unless forloop.last -%},{%- endunless -%}
+        {%- endfor -%}
+      ]
+    </script>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Store Locator",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Find a Store" }
+  ],
+  "presets": [{ "name": "Store Locator" }]
+}
+{% endschema %}

@@ -1,0 +1,83 @@
+{% comment %}
+  Designer Profile section.
+  Pulls a metaobject referenced on the current product's metafield
+  (custom.designer -> metaobject_reference -> designer_profile).
+
+  Dynamic source pattern: this section can be placed on ANY product template
+  via the theme editor, and it auto-resolves the right designer with zero
+  hardcoded IDs. That's the whole point of Metaobjects + dynamic sources —
+  merchants swap data, you never touch Liquid again.
+{% endcomment %}
+
+{%- liquid
+  assign designer = product.metafields.custom.designer.value
+-%}
+
+{%- if designer -%}
+  <section class="designer-profile" id="designer-profile-{{ section.id }}">
+    <div class="designer-profile__grid">
+
+      {%- if designer.headshot != blank -%}
+        {{
+          designer.headshot
+          | image_url: width: 400
+          | image_tag:
+            loading: 'lazy',
+            widths: '200,400,600',
+            sizes: '(min-width: 750px) 200px, 40vw',
+            class: 'designer-profile__headshot'
+        }}
+      {%- endif -%}
+
+      <div class="designer-profile__content">
+        <h2 class="designer-profile__name">{{ designer.full_name.value }}</h2>
+
+        {%- if designer.specialties.value.size > 0 -%}
+          <ul class="designer-profile__tags" role="list">
+            {%- for tag in designer.specialties.value -%}
+              <li class="designer-profile__tag">{{ tag }}</li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+
+        {%- if designer.bio != blank -%}
+          <div class="designer-profile__bio rte">
+            {{ designer.bio.value }}
+          </div>
+        {%- endif -%}
+
+        {%- if designer.portfolio_url != blank -%}
+          <a href="{{ designer.portfolio_url.value }}"
+             class="button button--secondary"
+             target="_blank" rel="noopener">
+            View Full Portfolio
+          </a>
+        {%- endif -%}
+      </div>
+    </div>
+
+    {%- comment -%} Featured products list_reference — resolved lazily, only rendered if present {%- endcomment -%}
+    {%- if designer.featured_products.value.size > 0 -%}
+      <div class="designer-profile__featured">
+        <h3>More from {{ designer.full_name.value }}</h3>
+        <div class="designer-profile__product-grid">
+          {%- for featured in designer.featured_products.value limit: 4 -%}
+            {%- render 'product-card', product: featured -%}
+          {%- endfor -%}
+        </div>
+      </div>
+    {%- endif -%}
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Designer Profile",
+  "tag": "section",
+  "class": "shopify-section--designer-profile",
+  "settings": [],
+  "presets": [
+    { "name": "Designer Profile" }
+  ]
+}
+{% endschema %}
